@@ -58,6 +58,28 @@
       font-size: 0.85rem;
     }
     .delete-btn:hover { background: #c0392b; }
+    #search-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    #search-form input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 1rem;
+    }
+    #search-form button {
+      padding: 8px 16px;
+      background: #7f8c8d;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    #search-form button:hover { background: #636e72; }
     #error-msg {
       color: #e74c3c;
       margin-bottom: 12px;
@@ -68,6 +90,11 @@
 <body>
   <h1>TODO リスト</h1>
   <p id="error-msg"></p>
+  <div id="search-form">
+    <input type="text" id="search-input" placeholder="キーワードで検索...">
+    <button id="search-btn">検索</button>
+    <button id="clear-btn">クリア</button>
+  </div>
   <div id="add-form">
     <input type="text" id="new-title" placeholder="新しいTODOを入力...">
     <button id="add-btn">追加</button>
@@ -81,16 +108,29 @@
       setTimeout(() => { document.getElementById('error-msg').textContent = ''; }, 3000);
     }
 
-    // TODO一覧を取得してDOMに描画する
-    async function loadTodos() {
+    // TODO一覧を取得してDOMに描画する（keyword指定で検索）
+    async function loadTodos(keyword = '') {
       try {
-        const res = await fetch('/todos');
+        const url = keyword ? `/todos?q=${encodeURIComponent(keyword)}` : '/todos';
+        const res = await fetch(url);
         if (!res.ok) throw new Error('一覧取得に失敗しました');
         const todos = await res.json();
         renderTodos(todos);
       } catch (err) {
         showError(err.message);
       }
+    }
+
+    // 検索を実行する
+    function searchTodos() {
+      const keyword = document.getElementById('search-input').value.trim();
+      loadTodos(keyword);
+    }
+
+    // 検索をクリアして全件表示に戻す
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      loadTodos();
     }
 
     // TODOの配列をリスト要素として描画する
@@ -175,6 +215,13 @@
         showError(err.message);
       }
     }
+
+    // 検索ボタン・クリアボタンのイベントリスナーを設定する
+    document.getElementById('search-btn').addEventListener('click', searchTodos);
+    document.getElementById('clear-btn').addEventListener('click', clearSearch);
+    document.getElementById('search-input').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') searchTodos();
+    });
 
     // 追加ボタンのイベントリスナーを設定する
     document.getElementById('add-btn').addEventListener('click', addTodo);

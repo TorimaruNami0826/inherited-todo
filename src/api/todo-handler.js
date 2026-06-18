@@ -3,17 +3,27 @@ const express = require('express');
 const router = express.Router();
 const db = require('../database/connection');
 
-// List all todos
+// List all todos (supports ?q=keyword for case-insensitive title search)
 router.get('/', async (req, res) => {
   try {
-    const { completed } = req.query;
-    let q = 'SELECT * FROM todos ORDER BY created_at DESC';
-    const p = [];
-    if (completed !== undefined) {
-      q = 'SELECT * FROM todos WHERE completed = $1 ORDER BY created_at DESC';
-      p.push(completed === 'true');
+    const { completed, q } = req.query;
+    const conditions = [];
+    const params = [];
+
+    if (q !== undefined && q.trim() !== '') {
+      params.push(`%${q.trim()}%`);
+      conditions.push(`title ILIKE $${params.length}`);
     }
-    const result = await db.query(q, p);
+    if (completed !== undefined) {
+      params.push(completed === 'true');
+      conditions.push(`completed = $${params.length}`);
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const result = await db.query(
+      `SELECT * FROM todos ${where} ORDER BY created_at DESC`,
+      params
+    );
     res.status(200).json(result.rows);
   } catch (e) {
     res.status(500).json({ error: 'Internal server error' });
